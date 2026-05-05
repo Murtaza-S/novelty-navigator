@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from backend.config import settings
-from backend.routes import clarify_router, search_router, mint_router
+from backend.routes import clarify_router, search_router, mint_router, verify_router
 
 
 @asynccontextmanager
@@ -40,6 +40,7 @@ app.add_middleware(
 )
 
 # Include routers
+app.include_router(verify_router)
 app.include_router(clarify_router)
 app.include_router(search_router)
 app.include_router(mint_router)
@@ -52,6 +53,7 @@ async def root():
         "name": settings.app_name,
         "version": "0.1.0",
         "endpoints": {
+            "verify": "GET /api/verify - Check env file and API keys",
             "clarify": "POST /api/clarify - Get clarifying questions for an idea",
             "search": "POST /api/search - Search for similar ideas/companies",
             "results": "GET /api/results/{id} - Get search results by ID",

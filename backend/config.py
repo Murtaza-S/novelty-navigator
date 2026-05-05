@@ -1,14 +1,22 @@
-"""Configuration for Novelty Navigator backend."""
+"""Configuration for Novelty Navigator backend.
 
-import os
+All keys and settings are loaded from the project's .env file (project root).
+Services use this single `settings` instance; no other env loading.
+"""
+
+from pathlib import Path
 from pydantic_settings import BaseSettings
 from typing import Optional
 
+# Project root: directory containing .env (parent of backend/, or CWD)
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_ENV_FILE = _PROJECT_ROOT / ".env"
+
 
 class Settings(BaseSettings):
-    """Application settings loaded from environment variables."""
+    """Application settings loaded from .env at project root."""
 
-    # API Keys
+    # API Keys (from .env)
     anthropic_api_key: str = ""
     serper_api_key: str = ""
 
@@ -31,8 +39,8 @@ class Settings(BaseSettings):
     debug: bool = True
 
     class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
+        env_file: str = str(_ENV_FILE)
+        env_file_encoding: str = "utf-8"
 
 
 settings = Settings()

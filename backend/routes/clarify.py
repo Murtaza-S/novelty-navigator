@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException
 from backend.models.schemas import ClarifyRequest, ClarifyResponse
 from backend.services.llm_service import llm_service
+from backend.services.verify_service import check_readiness
 
 router = APIRouter(prefix="/api", tags=["clarify"])
 
@@ -11,10 +12,19 @@ router = APIRouter(prefix="/api", tags=["clarify"])
 async def get_clarifying_questions(request: ClarifyRequest) -> ClarifyResponse:
     """
     Generate clarifying questions to better understand the user's idea.
-
-    This endpoint takes the initial idea and optionally previous answers,
-    then returns 2-3 questions to refine understanding.
+    Fails with exact message if env file or API keys are not loaded or working.
     """
+    readiness = await check_readiness()
+    if not readiness["ready"]:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "message": readiness["message"],
+                "env_file_loaded": readiness["env_file_loaded"],
+                "env_file_path": readiness["env_file_path"],
+                "services": readiness["services"],
+            },
+        )
     try:
         questions = await llm_service.generate_clarifying_questions(
             idea=request.idea,

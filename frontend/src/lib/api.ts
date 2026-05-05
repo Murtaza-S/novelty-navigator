@@ -4,6 +4,22 @@
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
+/** Parse backend error body (e.g. 503 readiness: message, services) into a single message. */
+async function parseErrorResponse(response: Response): Promise<string> {
+  const text = await response.text();
+  try {
+    const body = JSON.parse(text);
+    const detail = body.detail;
+    if (detail && typeof detail === 'object' && typeof detail.message === 'string') {
+      return detail.message;
+    }
+    if (detail && typeof detail === 'string') return detail;
+  } catch {
+    // ignore
+  }
+  return text || response.statusText || `Request failed (${response.status})`;
+}
+
 export interface ClarifyingQuestion {
   id: string;
   question: string;
@@ -64,7 +80,8 @@ class ApiClient {
     });
 
     if (!response.ok) {
-      throw new Error(`Clarify failed: ${response.statusText}`);
+      const err = await parseErrorResponse(response);
+      throw new Error(err);
     }
 
     return response.json();
@@ -78,7 +95,8 @@ class ApiClient {
     });
 
     if (!response.ok) {
-      throw new Error(`Search failed: ${response.statusText}`);
+      const err = await parseErrorResponse(response);
+      throw new Error(err);
     }
 
     return response.json();

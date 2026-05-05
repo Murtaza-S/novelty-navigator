@@ -13,11 +13,13 @@ export default function Home() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [results, setResults] = useState<SearchResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingMode, setLoadingMode] = useState<'novelty' | 'direct' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleIdeaSubmit = async (submittedIdea: string) => {
     setIdea(submittedIdea);
     setIsLoading(true);
+    setLoadingMode('novelty');
     setError(null);
 
     try {
@@ -28,6 +30,7 @@ export default function Home() {
       setError(err instanceof Error ? err.message : 'Failed to process idea');
     } finally {
       setIsLoading(false);
+      setLoadingMode(null);
     }
   };
 
@@ -44,6 +47,24 @@ export default function Home() {
       setError(err instanceof Error ? err.message : 'Search failed');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDirectSearch = async (searchIdea: string) => {
+    setIdea(searchIdea);
+    setIsLoading(true);
+    setLoadingMode('direct');
+    setError(null);
+
+    try {
+      const response = await api.search(searchIdea, {});
+      setResults(response);
+      setStep('results');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Search failed');
+    } finally {
+      setIsLoading(false);
+      setLoadingMode(null);
     }
   };
 
@@ -142,7 +163,12 @@ export default function Home() {
 
         {/* Step Content */}
         {step === 'input' && (
-          <IdeaInput onSubmit={handleIdeaSubmit} isLoading={isLoading} />
+          <IdeaInput
+            onSubmit={handleIdeaSubmit}
+            onDirectSearch={handleDirectSearch}
+            isLoading={isLoading}
+            loadingMode={loadingMode}
+          />
         )}
 
         {step === 'clarify' && (
